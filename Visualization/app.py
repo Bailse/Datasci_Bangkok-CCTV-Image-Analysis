@@ -42,7 +42,13 @@ if "hour" not in df.columns:
 if "camera_label" not in df.columns:
     df["camera_label"] = df["location"] if "location" in df.columns else df["camera_id"]
 
-vehicle_classes = ("car", "motor", "bus", "truck", "bicycle")
+motor_vehicle_classes = ("car", "motor", "bus", "truck")
+vehicle_classes = (*motor_vehicle_classes, "bicycle")
+if {"car", "motor"}.issubset(df.columns):
+    motor_counts = df.loc[:, [column for column in motor_vehicle_classes if column in df.columns]]
+    df = df.assign(
+        vehicles_total=motor_counts.apply(pd.to_numeric, errors="coerce").fillna(0).sum(axis=1)
+    )
 metric_candidates = [c for c in ("vehicles_total", *vehicle_classes) if c in df.columns]
 if not metric_candidates:
     st.error("No vehicle count columns found in the dataset.")
@@ -54,7 +60,7 @@ st.caption(f"2110403 DSDE-CEDT Project  |  {data_source_msg}")
 st.sidebar.header("Filters")
 
 metric_labels = {
-    "vehicles_total": "Total Vehicles",
+    "vehicles_total": "Total Motor Vehicles",
     "car": "Cars",
     "motor": "Motorcycles",
     "bus": "Buses",
