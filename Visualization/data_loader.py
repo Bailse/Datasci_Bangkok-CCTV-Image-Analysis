@@ -63,7 +63,11 @@ def load_enriched_data() -> tuple[pd.DataFrame, str]:
     if "hour_local" in df.columns:
         df["hour"] = pd.to_numeric(df["hour_local"], errors="coerce")
     elif "ts_filename" in df.columns:
-        df["hour"] = pd.to_datetime(df["ts_filename"], errors="coerce").dt.hour
+        timestamps = pd.to_datetime(df["ts_filename"], errors="coerce")
+        # Filename timestamps without an offset are already Bangkok wall time.
+        if timestamps.dt.tz is not None:
+            timestamps = timestamps.dt.tz_convert("Asia/Bangkok")
+        df["hour"] = timestamps.dt.hour
     else:
         df["hour"] = 0
     df["hour"] = df["hour"].fillna(0).astype(int)

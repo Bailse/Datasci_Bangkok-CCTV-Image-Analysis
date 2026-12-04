@@ -75,21 +75,28 @@ selected_metric = st.sidebar.selectbox(
 )
 
 preset_ranges = {
-    "06:00–10:00": (6, 9),
-    "10:00–15:00": (10, 14),
-    "15:00–20:00": (15, 19),
-    "20:00–24:00": (20, 23),
-    "All day": (0, 23),
+    "06:00–10:00": (6, 10),
+    "10:00–15:00": (10, 15),
+    "15:00–20:00": (15, 20),
+    "20:00–24:00": (20, 24),
+    "All day": (0, 24),
 }
 preset = st.sidebar.radio("Time Window", options=[*preset_ranges, "Custom"], index=4)
 
 if preset in preset_ranges:
     start_hr, end_hr = preset_ranges[preset]
 else:
-    start_hr, end_hr = st.sidebar.slider("Hour Range (0 - 23)", 0, 23, (8, 10))
+    start_hr, end_hr = st.sidebar.slider(
+        "Hour range (start inclusive, end exclusive)", 0, 24, (8, 10)
+    )
+    if start_hr == end_hr:
+        st.warning("Choose different start and end hours.")
+        st.stop()
 
-if start_hr > end_hr:
-    start_hr, end_hr = end_hr, start_hr
+window_label = f"{start_hr:02d}:00–{end_hr:02d}:00"
+hour_ticks = list(range(start_hr, end_hr))
+hour_labels = [f"{hour:02d}:00" for hour in hour_ticks]
+st.sidebar.caption(f"{window_label} · Asia/Bangkok · End time excluded")
 
 base_df = df.copy()
 base_df["camera_id"] = base_df["camera_id"].astype(str)
@@ -116,7 +123,7 @@ if "road_class_300m" in base_df.columns:
     if chosen_road != "All":
         base_df = base_df[base_df["road_class_300m"].astype(str) == chosen_road]
 
-window_df = base_df[(base_df["hour"] >= start_hr) & (base_df["hour"] <= end_hr)].copy()
+window_df = base_df[base_df["hour"].between(start_hr, end_hr, inclusive="left")].copy()
 if window_df.empty:
     st.warning("No records match the selected filters and time window.")
     st.stop()
@@ -208,29 +215,15 @@ overview_df = window_df.merge(
 )
 hourly = overview_df.groupby("hour", as_index=False)["metric_val"].sum().sort_values("hour")
 peak_row = hourly.loc[hourly["metric_val"].idxmax()]
-window_label = f"{start_hr:02d}:00–{end_hr + 1:02d}:00"
 count_label = f"{metric_labels[selected_metric]} detected across frames"
 
-location_labels = overview_df.get("location", overview_df["camera_label"])
-overview_df["hotspot"] = location_labels.fillna(overview_df["camera_label"]).astype(str)
-hotspots = (
-    overview_df.groupby(["hotspot", "hour"], as_index=False)
-    .agg(detections=("metric_val", "sum"), frames=("metric_val", "size"))
-    .sort_values(["detections", "hotspot", "hour"], ascending=[False, True, True])
-    .head(15)
-)
-hotspots["location_hour"] = hotspots.apply(
-    lambda row: f"{row['hotspot']} · {int(row['hour']):02d}:00", axis=1
-)
-top_hotspot = hotspots.iloc[0]
-
-tab_overview, tab_spatial, tab_kde, tab_external, tab_composition = st.tabs(
+tab_overview, tab_spatial, tab_kde, tab_external, tab_model = st.tabs(
     [
         "Overview & Insights",
         "Spatial Hotspots (DBSCAN & Accidents)",
         "Density Analysis (KDE)",
         "External Factors (5 Sources)",
-        "Vehicle Composition",
+        "Model & Pipeline Evaluation",
     ]
 )
 
@@ -247,20 +240,40 @@ with tab_overview:
         title=f"Hourly detections ({window_label})",
         labels={"hour": "Hour of day", "metric_val": count_label},
     )
-    fig_hourly.update_xaxes(dtick=1)
+    fig_hourly.update_xaxes(
+        range=[start_hr - 0.5, end_hr - 0.5],
+        tickvals=hour_ticks,
+        ticktext=hour_labels,
+    )
     st.plotly_chart(fig_hourly, width="stretch")
 
-    fig_hotspots = px.bar(
-        hotspots,
-        x="detections",
-        y="location_hour",
-        orientation="h",
-        hover_data=["frames"],
-        title=f"Top {len(hotspots)} traffic hotspots by location and hour",
-        labels={"location_hour": "Location and hour", "detections": count_label, "frames": "Frames"},
-    )
-    fig_hotspots.update_yaxes(autorange="reversed")
-    st.plotly_chart(fig_hotspots, width="stretch")
+    available_classes = [key for key in vehicle_classes if key in overview_df.columns]
+    if available_classes:
+        composition = (
+            overview_df[available_classes]
+            .apply(pd.to_numeric, errors="coerce")
+            .sum()
+            .rename(index=metric_labels)
+            .rename_axis("Vehicle type")
+            .reset_index(name="Detections")
+        )
+        composition = composition[composition["Detections"] > 0]
+        if composition.empty:
+            st.info("No vehicle detections in the selected frames.")
+        else:
+            fig_composition = px.pie(
+                composition,
+                names="Vehicle type",
+                values="Detections",
+                hole=0.45,
+                title=f"Vehicle composition ({window_label})",
+            )
+            st.plotly_chart(fig_composition, width="stretch")
+            top_class = composition.loc[composition["Detections"].idxmax()]
+            share = top_class["Detections"] / composition["Detections"].sum()
+            st.info(f"{top_class['Vehicle type']} account for {share:.1%} of detections across the available classes.")
+    else:
+        st.info("Vehicle class counts are unavailable for this dataset.")
 
     day_night_note = ""
     if "day_night" in overview_df.columns:
@@ -280,8 +293,6 @@ with tab_overview:
             )
 
     st.info(
-        f"At {top_hotspot['hotspot']}, the {int(top_hotspot['hour']):02d}:00 hour had "
-        f"{top_hotspot['detections']:,.0f} detections across {top_hotspot['frames']:,} frames. "
         f"Across the selected locations, {int(peak_row['hour']):02d}:00 had the highest "
         f"hourly total ({peak_row['metric_val']:,.0f}).{day_night_note}"
     )
@@ -451,22 +462,22 @@ with tab_kde:
             kde = KernelDensity(bandwidth=bandwidth).fit(coords)
             density = np.exp(kde.score_samples(coords))
             valid_geo["density"] = density
-            denom = density.max() - density.min()
-            valid_geo["density_normalized"] = (density - density.min()) / denom if denom > 0 else 0.5
-            valid_geo["density_formatted"] = valid_geo["density"].apply(lambda x: f"{x:.4f}")
-
-            def density_to_color(val):
-                return [int(val * 255), int((1 - abs(2 * val - 1)) * 255), int((1 - val) * 255), 180]
-
-            valid_geo["density_color"] = valid_geo["density_normalized"].apply(density_to_color)
-
+            # Use one contribution per camera. Match the traffic layer's default
+            # radius at the default KDE bandwidth; scale it for the slider.
             kde_layer = pdk.Layer(
-                "ScatterplotLayer",
+                "HeatmapLayer",
                 valid_geo,
                 get_position=["longitude", "latitude"],
-                get_color="density_color",
-                get_radius=180,
-                pickable=True,
+                radius_pixels=round(50 * bandwidth / 0.012),
+                color_range=[
+                    [174, 244, 255],
+                    [117, 213, 255],
+                    [65, 172, 251],
+                    [47, 121, 238],
+                    [85, 89, 234],
+                    [133, 89, 248],
+                ],
+                opacity=0.8,
             )
 
             st.pydeck_chart(
@@ -474,16 +485,10 @@ with tab_kde:
                     layers=[kde_layer],
                     initial_view_state=pdk.ViewState(latitude=view_lat, longitude=view_lon, zoom=11, pitch=0),
                     map_style=MAP_STYLES[map_style],
-                    tooltip={
-                        "html": "<b>Camera:</b> {camera_id}<br/>"
-                                "<b>Location:</b> {camera_label}<br/>"
-                                "<b>Mean Traffic:</b> {avg_traffic}<br/>"
-                                "<b>Density:</b> {density_formatted}"
-                    },
                 ),
                 height=520,
             )
-            st.caption("Color gradient indicates spatial camera density: blue (low) -> green (medium) -> red (high).")
+            st.caption("Camera density: light cyan (low) through blue to violet (high). Each selected camera has equal weight.")
 
             k1, k2, k3 = st.columns(3)
             k1.metric("Min Density", f"{valid_geo['density'].min():.4f}")
@@ -503,8 +508,7 @@ with tab_kde:
 
 with tab_external:
     st.subheader("1. Weather & Calendar Effects (ERA5 Weather & Thai Holidays)")
-    ext_df = df.copy()
-    ext_df["metric_val"] = pd.to_numeric(ext_df[selected_metric], errors="coerce").fillna(0.0)
+    ext_df = overview_df.copy()
 
     col_e1, col_e2 = st.columns(2)
     with col_e1:
@@ -516,8 +520,13 @@ with tab_external:
                 y="metric_val",
                 color="day_type",
                 markers=True,
-                title="Hourly Traffic by Day Type (Weekday vs Weekend / Holiday)",
+                title=f"Hourly Traffic by Day Type ({window_label})",
                 labels={"hour": "Hour", "metric_val": "Mean Count", "day_type": "Day Type"},
+            )
+            fig_day.update_xaxes(
+                range=[start_hr - 0.5, end_hr - 0.5],
+                tickvals=hour_ticks,
+                ticktext=hour_labels,
             )
             st.plotly_chart(fig_day, width="stretch")
         elif "day_of_week" in ext_df.columns:
@@ -676,31 +685,54 @@ with tab_external:
     csv_bytes = filtered_cams.to_csv(index=False).encode("utf-8-sig")
     st.download_button("Download Summary CSV", data=csv_bytes, file_name="bangkok_cctv_summary.csv", mime="text/csv")
 
-with tab_composition:
-    available_classes = [key for key in vehicle_classes if key in overview_df.columns]
-    if available_classes:
-        composition = (
-            overview_df[available_classes]
-            .apply(pd.to_numeric, errors="coerce")
-            .sum()
-            .rename(index=metric_labels)
-            .rename_axis("Vehicle type")
-            .reset_index(name="Detections")
-        )
-        composition = composition[composition["Detections"] > 0]
-        if composition.empty:
-            st.info("No vehicle detections in the selected frames.")
-        else:
-            fig_composition = px.pie(
-                composition,
-                names="Vehicle type",
-                values="Detections",
-                hole=0.45,
-                title=f"Vehicle composition ({window_label})",
-            )
-            st.plotly_chart(fig_composition, width="stretch")
-            top_class = composition.loc[composition["Detections"].idxmax()]
-            share = top_class["Detections"] / composition["Detections"].sum()
-            st.info(f"{top_class['Vehicle type']} account for {share:.1%} of detections across the available classes.")
-    else:
-        st.info("Vehicle class counts are unavailable for this dataset.")
+with tab_model:
+    st.subheader("Object Detection Model & Speed Evaluation")
+
+    if "speed_benchmark" in extras:
+        sb_df = extras["speed_benchmark"]
+        col_m1, col_m2 = st.columns(2)
+        with col_m1:
+            if {"model", "img_per_sec"}.issubset(sb_df.columns):
+                fig_fps = px.bar(
+                    sb_df,
+                    x="model",
+                    y="img_per_sec",
+                    color="model",
+                    title="Inference Throughput (Images / Second)",
+                    labels={"model": "Model", "img_per_sec": "Images / sec"},
+                )
+                fig_fps.update_layout(showlegend=False)
+                st.plotly_chart(fig_fps, width="stretch")
+        with col_m2:
+            if {"model", "ms_predict", "ms_read"}.issubset(sb_df.columns):
+                sb_melt = sb_df.melt(
+                    id_vars="model",
+                    value_vars=["ms_read", "ms_predict"],
+                    var_name="stage",
+                    value_name="milliseconds",
+                )
+                fig_ms = px.bar(
+                    sb_melt,
+                    x="model",
+                    y="milliseconds",
+                    color="stage",
+                    title="Latency Breakdown per Image (ms)",
+                    labels={"model": "Model", "milliseconds": "Latency (ms)", "stage": "Stage"},
+                )
+                st.plotly_chart(fig_ms, width="stretch")
+
+        st.markdown("**Speed Benchmark Table**")
+        st.dataframe(sb_df, width="stretch")
+
+    if "model_metrics" in extras:
+        st.divider()
+        st.markdown("**Counting Accuracy Metrics (MAE / RMSE)**")
+        st.dataframe(extras["model_metrics"], width="stretch")
+
+    if "model_charts" in extras:
+        st.divider()
+        st.markdown("**Validation Charts (Day vs Night & Vehicle Class Error)**")
+        chart_cols = st.columns(len(extras["model_charts"]))
+        for idx, img_path in enumerate(extras["model_charts"]):
+            with chart_cols[idx]:
+                st.image(img_path, width="stretch")
