@@ -30,6 +30,16 @@ RADIUS_M = 300
 ONE_HOUR = pd.Timedelta(hours=1)
 
 
+def read_manifest_keys(path):
+    if "ts_filename" in pq.read_schema(path).names:
+        return pd.read_parquet(path, columns=IMAGE_KEY)
+    manifest = pd.read_parquet(path, columns=[CAMERA, "filename", "ts_filename_raw"])
+    manifest["ts_filename"] = pd.to_datetime(
+        manifest.pop("ts_filename_raw"), format="%Y%m%d%H%M%S"
+    ).dt.tz_localize("Asia/Bangkok")
+    return manifest
+
+
 def attach(images, lookup, keys, source):
     """Require one matching lookup record per image, including zero-valued observations."""
     out = images.merge(lookup, how="left", on=keys, validate="many_to_one", indicator=True)
@@ -205,7 +215,7 @@ def main():
     manifest_path = DATA / "bronze_data/manifest.parquet"
     manifest_matches = None
     if manifest_path.exists():
-        manifest = pd.read_parquet(manifest_path, columns=IMAGE_KEY)
+        manifest = read_manifest_keys(manifest_path)
         matched = source[IMAGE_KEY].merge(manifest, how="left", on=IMAGE_KEY, indicator=True, validate="one_to_one")
         manifest_matches = int(matched["_merge"].eq("both").sum())
         if manifest_matches != len(source):
