@@ -20,6 +20,30 @@ import pyarrow.parquet as pq
 
 from analyze_cctv import CAMERA, DATA, EXTERNAL, GRID, HERE, IMAGE_KEY, enrich, bem_months
 
+def load_manifest(path, source):
+    """Bronze manifest stores the timestamp as text; parse it and verify against the counts."""
+    m = pd.read_parquet(path, columns=[CAMERA, "filename", "ts_filename_raw"]).drop_duplicates().reset_index(drop=True)
+    raw = m.pop("ts_filename_raw")
+    for fmt in (None, "%Y%m%d_%H%M%S", "%Y%m%d%H%M%S", "%Y-%m-%d_%H-%M-%S"):
+        try:
+            parsed = pd.to_datetime(raw, format=fmt)
+            break
+        except (ValueError, TypeError):
+            continue
+    else:
+        raise ValueError(f"Unknown ts_filename_raw format, e.g. {raw.head(3).tolist()}")
+    ref = m.merge(source[IMAGE_KEY], on=[CAMERA, "filename"], how="left", validate="many_to_one").ts_filename
+    known = ref.notna()
+    options = [parsed] if parsed.dt.tz is not None else [parsed.dt.tz_localize(z) for z in ("Asia/Bangkok", "UTC")]
+    for cand in options:
+        cand = cand.dt.tz_convert(source.ts_filename.dt.tz).astype(source.ts_filename.dtype)
+        if known.any() and cand[known].eq(ref[known]).all():
+            m["ts_filename"] = cand
+            return m[IMAGE_KEY]
+    raise ValueError(f"ts_filename_raw does not match counts timestamps, e.g. "
+                     f"{raw[known].head(3).tolist()} vs {ref[known].head(3).tolist()}")
+
+
 CLASSES = ["car", "motor", "truck", "bus", "bicycle", "person"]
 MOTOR_CLASSES = ["car", "motor", "truck", "bus"]
 DEFAULT_OUT = HERE / "outputs" / "cctv_20261128"
@@ -333,7 +357,7 @@ def run_analysis(counts_path, out=DEFAULT_OUT):
     images = add_features(images)
     pd.testing.assert_frame_equal(images[source.columns], source.reset_index(drop=True), check_exact=True)
     manifest_path = DATA / "bronze_data/manifest.parquet"
-    manifest = pd.read_parquet(manifest_path, columns=IMAGE_KEY)
+    manifest = load_manifest(manifest_path, source)
     tables = build_insight_tables(images, daily_mot, manifest)
     dictionary = data_dictionary(images, source.columns)
     coverage = tables["coverage_daily"]
