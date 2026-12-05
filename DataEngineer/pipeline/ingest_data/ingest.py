@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 import imagesize
 import pandas as pd
-
-BASE_PATH = Path('raw_data/cctv_images')
-OUT_PATH = Path('data/bronze_data/manifest.parquet')
+ROOT = Path(__file__).resolve().parents[3]
+BASE_PATH = ROOT / "raw_data" / "cctv_images"
+OUT_PATH = ROOT / "data" / "bronze_data" / "manifest.parquet"
 VALID_FILE = {'.jpg', '.jpeg', '.png'}
 TZ = "Asia/Bangkok"
 RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
