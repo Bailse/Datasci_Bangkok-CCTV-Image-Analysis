@@ -1,0 +1,7 @@
+﻿object_class,detections,mean_per_image,included_in_motor_total
+car,467446,7.761016104931097,True
+motor,174617,2.899169848912502,True
+truck,45792,0.7602855719740993,True
+bus,13633,0.22634899551718413,True
+bicycle,261,0.004333388676739167,False
+person,189510,3.146438651834634,False

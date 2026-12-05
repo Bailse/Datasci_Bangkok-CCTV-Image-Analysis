@@ -1,0 +1,36 @@
+{
+  "input_filename": "image_counts.parquet",
+  "input_sha256": "c82ba6a1d81fbb908d2eb1076deca791b8c04cf9941211299f815e832c5bb626",
+  "rows": 60230,
+  "source_columns": 10,
+  "enriched_columns": 51,
+  "cameras": 100,
+  "dates": 7,
+  "inventory_rows": 61319,
+  "missing_counts": 1089,
+  "inventory_coverage": 0.9822404148795643,
+  "duplicate_image_keys": 0,
+  "source_null_cells": 0,
+  "original_columns_unchanged": true,
+  "aggregate_totals_reconciled": true,
+  "weather_grids": 2,
+  "cameras_per_weather_grid": {
+    "(13.75, 100.5)": 99,
+    "(13.75, 100.75)": 1
+  },
+  "low_sample_camera_hours": 603,
+  "brightness_clock_disagreements": 8294,
+  "model_settings": "not embedded in supplied file",
+  "motor_vehicle_definition": "car + motor + truck + bus",
+  "source_hashes": {
+    "bronze_data/manifest.parquet": "c696630131f940c3cf59aad51499ab8e7c789078c9713debe66a22ba0c261c19",
+    "cctv_info.csv": "bdea9917254e0131988957e7431a0078e72db90a841b4bba7bf28609aa6eb47b",
+    "external_data/processed/weather/camera_weather_grid_mapping.csv": "be8102048915d5d04378010704e3bd1bf75ccefb6fd9666d9b921e97e52c9503",
+    "external_data/processed/accidents/bangkok_accidents_2026.parquet": "963e9adea8f9c76e83f2fd1a428ac8acf59a88e3349c774dded9a77251de4931",
+    "external_data/processed/bem/bem_annual_averages.parquet": "cca3842cbbab784a7d5e6b324782093d7966bb4464b8197e8edb79682ca1466c",
+    "external_data/processed/bem/bem_monthly_traffic.parquet": "ed769e54c36cc5ccc11b4b5dd1d813178471a85ea650ae57c426e4c6b7988c39",
+    "external_data/processed/holidays/thailand_calendar_2026.parquet": "cec26a43992b34da758cb90c3bbfae13cb9b34113092f717f29fd2598267f2b5",
+    "external_data/processed/osm/camera_osm_ways.parquet": "34905f4a8da2a169196ccb5af58ad3671d64e5ae716cb11116f35d6a7bf6ae03",
+    "external_data/processed/weather/weather_clean.parquet": "7bb204c2f62ff8e58acdf758e03c6ddfc3946fa78537988c1bb3a035b60ab82f"
+  }
+}

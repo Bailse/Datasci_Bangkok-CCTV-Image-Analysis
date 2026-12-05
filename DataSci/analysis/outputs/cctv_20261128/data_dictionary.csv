@@ -1,0 +1,52 @@
+﻿column,dtype,source_column,description_th,null_rows
+camera_id,str,True,รหัสกล้องจากไฟล์ต้นทาง (เก็บเป็นข้อความ),0
+ts_filename,"datetime64[ns, Asia/Bangkok]",True,เวลาภาพพร้อม timezone; วิเคราะห์ตาม Asia/Bangkok,0
+filename,str,True,ชื่อไฟล์ภาพ; ใช้ร่วมกับ camera_id และ ts_filename เป็นคีย์,0
+car,int64,True,จำนวน car ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+motor,int64,True,จำนวน motor ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+truck,int64,True,จำนวน truck ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+bus,int64,True,จำนวน bus ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+bicycle,int64,True,จำนวน bicycle ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+person,int64,True,จำนวน person ที่ตรวจพบต่อภาพตามคอลัมน์ต้นทาง,0
+day_night,str,True,ป้าย day/night จากต้นทาง; pipeline ใช้ความสว่าง ไม่ใช่เวลานาฬิกา,0
+vehicles_total,int64,False,สูตรเดิม car + motor เท่านั้น; รายงานใหม่ใช้ motor_vehicles_total,0
+motor_share,float64,False,สูตรเดิม motor / (car + motor); เป็น null เมื่อส่วนหารเป็นศูนย์,1001
+date_local,datetime64[ns],False,วันที่ไทยสำหรับเชื่อมปฏิทินและ aggregate รายวัน,0
+hour_local,int32,False,ชั่วโมงไทย 0–23,0
+hour_start,"datetime64[ns, Asia/Bangkok]",False,เวลาต้นชั่วโมงไทย,0
+rain_interval_end,"datetime64[ns, Asia/Bangkok]",False,hour_start + 1 ชั่วโมง; ฝนที่ประทับเวลาปลายช่วงสะสมหนึ่งชั่วโมง,0
+day_of_week,str,False,ชื่อวันจากปฏิทินที่เก็บไว้,0
+is_weekend,bool,False,เสาร์หรืออาทิตย์,0
+is_holiday,bool,False,วันหยุดตามไฟล์ปฏิทิน; สถานะตรวจยืนยันทางการยัง incomplete,0
+day_type,str,False,public_holiday ก่อน weekend และ weekday ตามลำดับ,0
+location,str,False,ชื่อจุดกล้องจาก cctv_info.csv,0
+location_detail,str,False,รายละเอียดตำแหน่งกล้อง,0
+latitude,float64,False,ละติจูดกล้อง (องศา),0
+longitude,float64,False,ลองจิจูดกล้อง (องศา),0
+osm_ways_300m,int64,False,จำนวนชิ้นส่วนทาง OSM ในบริเวณ 300 เมตร ไม่ใช่จำนวนถนนเต็มสาย,0
+osm_motor_ways_300m,int64[pyarrow],False,จำนวนชิ้นส่วนทางสำหรับยานยนต์ในบริเวณ 300 เมตร,0
+road_class_300m,str,False,ลำดับชั้นถนนสูงสุดที่พบรอบกล้อง ไม่ยืนยันว่ากล้องหันไปยังถนนนั้น,0
+grid_latitude,float64,False,ละติจูดกริด ERA5 (องศา),0
+grid_longitude,float64,False,ลองจิจูดกริด ERA5 (องศา),0
+temperature_2m_c,float64,False,อุณหภูมิ ณ ต้นชั่วโมง (องศาเซลเซียส),0
+relative_humidity_2m_percent,int64,False,ความชื้นสัมพัทธ์ ณ ต้นชั่วโมง (%),0
+cloud_cover_percent,int64,False,เมฆปกคลุม ณ ต้นชั่วโมง (%),0
+wind_speed_10m_kmh,float64,False,ลม ณ ต้นชั่วโมง (กม./ชม.),0
+rain_mm_hour,float64,False,หยาดน้ำฟ้ารวมในช่วงชั่วโมงของภาพ (มม.); เป็นค่ากริด ไม่ใช่เซนเซอร์กล้อง,0
+rain_group,str,False,wet เมื่อ rain_mm_hour > 0 มิฉะนั้น dry,0
+mot_reports_300m_hour,int64,False,จำนวนรายงาน MOT ที่มีพิกัดห่างไม่เกิน 300 ม. ในชั่วโมงภาพ; ห้ามบวกซ้ำข้ามภาพ,0
+motor_vehicles_total,int64,False,car + motor + truck + bus (การตรวจพบต่อภาพ),0
+vehicles_including_bicycles,int64,False,motor_vehicles_total + bicycle,0
+heavy_vehicles_total,int64,False,truck + bus,0
+objects_total,int64,False,ผลรวมการตรวจพบทั้ง 6 ประเภท รวม person,0
+motor_share_all,float64,False,motor / motor_vehicles_total; null เมื่อไม่มีรถ,856
+heavy_vehicle_share,float64,False,(truck + bus) / motor_vehicles_total; null เมื่อไม่มีรถ,856
+has_motor_vehicle,bool,False,มีการตรวจพบรถอย่างน้อย 1 คันในภาพ,0
+weekday_number,int32,False,จันทร์ = 0 ถึงอาทิตย์ = 6,0
+time_period,str,False,"ช่วงวิเคราะห์ 06–ก่อน09, 09–ก่อน16, 16–ก่อน19, 19–ก่อน22, ที่เหลือ 22–ก่อน06",0
+is_commute_window,bool,False,ชั่วโมง 06–08 หรือ 16–18; ช่วงที่กำหนดเพื่อวิเคราะห์ ไม่ใช่หลักฐานว่ารถติด,0
+clock_day_night,str,False,day เมื่อ 06:00–ก่อน18:00; night ช่วงอื่น เป็นเกณฑ์นาฬิกา ไม่ใช่เวลาพระอาทิตย์,0
+brightness_clock_disagree,bool,False,ป้ายต้นทางต่างจากเกณฑ์นาฬิกา; ไม่ได้หมายความว่าป้ายต้นทางผิด,0
+rain_band,str,False,"ช่วงฝน 0, มากกว่า0แต่น้อยกว่า1, 1ถึงก่อน5, ตั้งแต่5 มม./ชม.; ช่วงวิเคราะห์ที่กำหนดเอง",0
+camera_mean_motor_vehicles,float64,False,ค่าเฉลี่ยรถของกล้องเดียวกันตลอดชุดข้อมูลนี้,0
+relative_to_camera_mean,float64,False,รถในภาพ / ค่าเฉลี่ยของกล้อง; >1 คือมากกว่าค่าเฉลี่ยกล้อง; ใช้พรรณนาย้อนหลัง,0

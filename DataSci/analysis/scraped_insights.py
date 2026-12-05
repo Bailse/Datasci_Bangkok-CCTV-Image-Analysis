@@ -18,7 +18,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from analyze_cctv import CAMERA, DATA, EXTERNAL, GRID, HERE, IMAGE_KEY, enrich, bem_months, read_manifest_keys
+from analyze_cctv import CAMERA, DATA, EXTERNAL, GRID, HERE, IMAGE_KEY, enrich, bem_months
 
 CLASSES = ["car", "motor", "truck", "bus", "bicycle", "person"]
 MOTOR_CLASSES = ["car", "motor", "truck", "bus"]
@@ -57,7 +57,7 @@ def add_features(images):
     out["motor_share_all"] = out.motor / denominator
     out["heavy_vehicle_share"] = out.heavy_vehicles_total / denominator
     out["has_motor_vehicle"] = out.motor_vehicles_total.gt(0)
-    out["weekday_number"] = out.date_local.dt.dayofweek
+    out["weekday_number"] = out.date_local.dt.day_of_week
     hour = out.hour_local
     out["time_period"] = np.select(
         [hour.between(6, 8), hour.between(9, 15), hour.between(16, 18), hour.between(19, 21)],
@@ -333,7 +333,7 @@ def run_analysis(counts_path, out=DEFAULT_OUT):
     images = add_features(images)
     pd.testing.assert_frame_equal(images[source.columns], source.reset_index(drop=True), check_exact=True)
     manifest_path = DATA / "bronze_data/manifest.parquet"
-    manifest = read_manifest_keys(manifest_path)
+    manifest = pd.read_parquet(manifest_path, columns=IMAGE_KEY)
     tables = build_insight_tables(images, daily_mot, manifest)
     dictionary = data_dictionary(images, source.columns)
     coverage = tables["coverage_daily"]
