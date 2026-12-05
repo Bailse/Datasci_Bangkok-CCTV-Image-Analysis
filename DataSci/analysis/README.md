@@ -1,71 +1,108 @@
-# CCTV insights จากข้อมูลที่ scrape เก็บไว้
+# CCTV Insights from Scraped Data
 
-เปิด `Test_parquet.ipynb` แล้วเลือก kernel **dsde** และ **Run All** เพื่อดูข้อมูลที่เพิ่มคอลัมน์ ตาราง aggregate กราฟ และ insight ภาษาไทย
+Open `Test_parquet.ipynb`, select the **`dsde`** kernel, and click **Run All** to explore the enriched dataset, aggregation tables, visualizations, and insights presented in Thai.
 
-ชุดที่วิเคราะห์รอบนี้คือไฟล์ `image_counts.parquet` ที่ให้มาเมื่อ 28 พ.ย. 2026: 60,230 ภาพ, 100 กล้อง, 25–31 ส.ค. 2026, 10 คอลัมน์ต้นทาง ส่วนผลลัพธ์ใหม่มี 51 คอลัมน์ โดยเก็บคอลัมน์เดิมและค่าเดิมครบทั้งหมด
+The dataset analyzed in this run is `image_counts.parquet`, provided on November 28, 2026. It contains **60,230 images from 100 cameras**, collected between August 25–31, 2026, with 10 original source columns.
 
-## รันใหม่
+The enriched output contains **51 columns**, preserving all original columns and their values without modification.
 
-รันใน PowerShell ที่ root ของโปรเจกต์ ต้องมี `pandas`, `numpy`, `pyarrow`, `matplotlib` และไฟล์ใน `data/external_data/processed`, `data/cctv_info.csv`, `data/bronze_data/manifest.parquet` ส่วน Notebook ต้องมี IPython/ipykernel
+## Re-running the Analysis
+
+Run the following command in PowerShell from the project root directory.
+
+The environment requires `pandas`, `numpy`, `pyarrow`, and `matplotlib`, along with the files in `data/external_data/processed`, `data/cctv_info.csv`, and `data/bronze_data/manifest.parquet`. The notebook also requires IPython/ipykernel.
 
 ```powershell
 & "C:\Users\Victus\miniconda3\envs\dsde\python.exe" DataSci\analysis\scraped_insights.py --counts "C:\Users\Victus\Downloads\image_counts.parquet"
 ```
 
-หรือใช้สำเนาต้นทางที่อยู่ในโฟลเดอร์ผลลัพธ์ได้:
+Alternatively, you can use the original dataset copy stored in the output directory:
 
 ```powershell
 & "C:\Users\Victus\miniconda3\envs\dsde\python.exe" DataSci\analysis\scraped_insights.py --counts DataSci\analysis\outputs\cctv_20261128\input_image_counts.parquet
 ```
 
-ใช้ `--out <folder>` ถ้าต้องการเก็บรอบใหม่แยกโฟลเดอร์ สคริปต์ตรวจ schema แบบ 6 ประเภทวัตถุและตรวจการเชื่อมข้อมูล ถ้าคอลัมน์หรือข้อมูลภายนอกไม่ครอบคลุมจะหยุดพร้อมสาเหตุ
+Use `--out <folder>` to save a new run in a separate directory.
 
-## ไฟล์ผลลัพธ์
+The script validates the six-object-type schema and data joins. If required columns or external data are incomplete, the process stops and reports the reason.
 
-อยู่ใน `outputs/cctv_20261128/`
+## Output Files
 
-| ไฟล์ | ใช้ทำอะไร |
-| --- | --- |
-| `image_counts_enriched.parquet` | ข้อมูลระดับภาพ 51 คอลัมน์ สำหรับวิเคราะห์ต่อ |
-| `input_image_counts.parquet` | สำเนาต้นทางที่ไม่เปลี่ยนค่า |
-| `data_dictionary.csv` | สูตร ความหมาย ชนิดข้อมูล และจำนวน null ของทุกคอลัมน์ |
-| `agg_daily.csv`, `agg_day_type.csv`, `agg_hourly.csv`, `agg_time_period.csv` | เทียบวันและช่วงเวลา |
-| `agg_cameras.csv`, `agg_camera_day.csv`, `agg_camera_hour.csv` | เปรียบเทียบกล้องและดูรายละเอียดแต่ละวัน/ชั่วโมง |
-| `agg_rain.csv`, `agg_rain_band.csv`, `agg_roads.csv` | วิเคราะห์สภาพฝนและถนนรอบกล้อง |
-| `agg_rain_matched.csv`, `agg_weekend_matched.csv` | เปรียบเทียบกลุ่มเดียวกัน โดยอย่างน้อย 3 ภาพต่อด้าน |
-| `agg_coverage_daily.csv`, `agg_coverage_camera.csv`, `agg_coverage_camera_hour.csv` | ผลนับที่มี/ขาดเทียบรายการภาพ Bronze |
-| `agg_weather_grid_hour.csv`, `agg_weather_observed_daily.csv` | สรุปอากาศโดยไม่บวกฝนซ้ำทุกภาพ |
-| `agg_class_composition.csv`, `agg_bem_monthly.csv` | ประเภทวัตถุ และบริบทการเดินทาง BEM รายเดือน |
-| `insights_th.txt`, `overview.png` | ข้อค้นพบภาษาไทย และกราฟสรุป |
-| `quality_report.json` | จำนวนแถว การตรวจยอดรวม และ SHA-256 ของข้อมูลต้นทาง |
+All outputs are stored in `outputs/cctv_20261128/`.
 
-## คอลัมน์ที่ช่วยวิเคราะห์
+| File | Purpose |
+|---|---|
+| `image_counts_enriched.parquet` | Image-level dataset with 51 columns for further analysis |
+| `input_image_counts.parquet` | Original dataset copy with unchanged values |
+| `data_dictionary.csv` | Formulas, definitions, data types, and null counts for all columns |
+| `agg_daily.csv`, `agg_day_type.csv`, `agg_hourly.csv`, `agg_time_period.csv` | Daily and time-period comparisons |
+| `agg_cameras.csv`, `agg_camera_day.csv`, `agg_camera_hour.csv` | Camera comparisons and daily/hourly details |
+| `agg_rain.csv`, `agg_rain_band.csv`, `agg_roads.csv` | Rainfall and surrounding road analysis |
+| `agg_rain_matched.csv`, `agg_weekend_matched.csv` | Matched-group comparisons, with at least 3 images per condition |
+| `agg_coverage_daily.csv`, `agg_coverage_camera.csv`, `agg_coverage_camera_hour.csv` | Available and missing counting results compared with the Bronze image inventory |
+| `agg_weather_grid_hour.csv`, `agg_weather_observed_daily.csv` | Weather summaries without double-counting rainfall |
+| `agg_class_composition.csv`, `agg_bem_monthly.csv` | Object-type composition and monthly BEM travel context |
+| `insights_th.txt`, `overview.png` | Key findings in Thai and summary visualization |
+| `quality_report.json` | Row counts, total validation checks, and SHA-256 hash of the original dataset |
 
-- `motor_vehicles_total = car + motor + truck + bus`: รวมรถเครื่องยนต์ 4 ประเภท สูตรเดิม `vehicles_total` ยังคงหมายถึง `car + motor` เพื่อไม่เปลี่ยนความหมายของโค้ดเดิม
-- `motor_share_all`, `heavy_vehicle_share`: สัดส่วนรถจักรยานยนต์ และรถบรรทุก/รถเมล์ ถ้าไม่มีรถจะเป็น null เพราะไม่มีตัวหาร
-- `time_period`, `is_commute_window`, `weekday_number`, `clock_day_night`: แบ่งช่วงเวลาโดยเวลาไทย ขอบเขตช่วงระบุในพจนานุกรมข้อมูล
-- `rain_group`, `rain_band`: แบ่งตามหยาดน้ำฟ้าในชั่วโมงของภาพ โดยช่วง rain_band เป็นช่วงที่กำหนดเพื่อวิเคราะห์
-- `relative_to_camera_mean`: จำนวนรถเทียบค่าเฉลี่ยของกล้องเดียวกัน ใช้อ่าน EDA ย้อนหลัง ไม่ใช่ feature ที่พร้อมใช้ทำนาย
-- ชื่อและพิกัดกล้อง ปฏิทิน สภาพอากาศ ถนนรอบกล้อง และรายงานอุบัติเหตุ ใช้ฟังก์ชัน join ใน `analyze_cctv.py` ที่ตรวจ many-to-one และรักษาจำนวนแถว
+## Columns for Further Analysis
 
-## การตีความ aggregate
+- `motor_vehicles_total = car + motor + truck + bus`: Total count of the four motorized vehicle types. The original `vehicles_total` formula remains `car + motor` to preserve the meaning of existing code.
+- `motor_share_all`, `heavy_vehicle_share`: Motorcycle and heavy-vehicle (truck/bus) proportions. Values are set to `null` when no vehicles are detected because the denominator is zero.
+- `time_period`, `is_commute_window`, `weekday_number`, `clock_day_night`: Time-based features using Thailand local time. Time-period boundaries are documented in the data dictionary.
+- `rain_group`, `rain_band`: Rainfall categories based on precipitation during the image's corresponding hour. The `rain_band` intervals are predefined for analytical purposes.
+- `relative_to_camera_mean`: Vehicle count relative to the average for the same camera. This is intended for retrospective EDA and is not a prediction-ready feature.
+- Camera names and coordinates, calendar data, weather conditions, surrounding roads, and accident reports are integrated using join functions in `analyze_cctv.py`, which validate many-to-one relationships and preserve the original row count.
 
-`mean_motor_vehicles = sum(motor_vehicles_total) / จำนวนภาพ` และสัดส่วน aggregate คำนวณจากผลรวมตัวเศษ/ผลรวมตัวส่วน ไม่เฉลี่ยสัดส่วนรายภาพโดยตรง ตารางระบุจำนวนภาพ กล้อง วัน median และ p90 เพื่อประกอบการอ่าน
+## Aggregate Interpretation
 
-matched comparison หาค่าเฉลี่ยแยกสภาพในแต่ละกลุ่ม แล้วเฉลี่ยผลต่างโดยให้ทุกกลุ่มน้ำหนักเท่ากัน ฝนจับคู่กล้อง+ชั่วโมง+ประเภทวัน ส่วน weekday/weekend จับคู่กล้อง+ชั่วโมง ทั้งสองวิธีเป็นคำอธิบายความสัมพันธ์ ไม่ใช่ causal analysis
+`mean_motor_vehicles = sum(motor_vehicles_total) / number of images`.
 
-[Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) ระบุ precipitation เป็นผลรวมชั่วโมงก่อนเวลาที่ประทับ ดังนั้นภาพ 07:35 ใช้ฝนที่ 08:00 ส่วนอุณหภูมิใช้ 07:00 (ตรวจนิยาม 28 พ.ย. 2026) การรวมฝนใช้กริด-ชั่วโมงเพียงครั้งเดียว และสรุปเฉพาะชั่วโมงที่มีภาพ ไม่ใช่ฝน 24 ชั่วโมง
+Aggregated proportions are calculated as the sum of numerators divided by the sum of denominators, rather than averaging image-level proportions directly.
 
-รถในหลายภาพอาจเป็นคันเดิม จึงไม่ถือผลรวม detection เป็นจำนวนรถผ่าน ไม่ใช้จัดอันดับความรถติดเพราะมุมกล้องต่างกัน และไม่อ้างความแม่นยำโมเดลจากข้อมูลจำนวนภาพ ป้าย `day_night` มาจากความสว่าง ส่วนชั่วโมงวิเคราะห์มาจาก timestamp
+Tables include image counts, camera counts, day counts, median, and P90 to provide additional context for interpretation.
 
-Coverage เทียบกับภาพที่ scrape เก็บไว้เท่านั้น ไม่ได้ตรวจว่าการ scrape ครบตามตารางเวลา ภาพที่ไม่มีผลนับไม่เท่ากับภาพที่ไม่มีรถ สาเหตุที่ขาดต้องตรวจ Silver/log เพิ่มเติม
+Matched comparisons calculate the average for each condition within each group, then average the differences while assigning equal weight to every group.
 
-แหล่งภายนอกและข้อจำกัดเพิ่มเติมอยู่ใน `insights_th.txt` และ `../../DataEngineer/README_external_data.md` ผลลัพธ์ Excel ใน `outputs/cctv_aug2026/` เป็นชุดเดิม ไม่ใช่ผลรอบ 60,230 ภาพนี้
+- Rainfall comparisons match by camera + hour + day type.
+- Weekday/weekend comparisons match by camera + hour.
 
-## ตรวจสอบโค้ด
+Both methods describe associations, not causal relationships.
+
+According to [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), precipitation represents the accumulated rainfall during the hour preceding the timestamp. Therefore, an image captured at 07:35 uses the rainfall value at 08:00, while temperature uses the 07:00 value (definitions verified on November 28, 2026).
+
+Rainfall is aggregated only once per grid-hour combination and summarized only for hours with available images, rather than representing 24-hour rainfall.
+
+Vehicles appearing in multiple images may be the same vehicle. Therefore, total detections should not be interpreted as the number of vehicles passing through.
+
+The results should not be used to rank traffic congestion because camera angles and fields of view differ. Detection accuracy also cannot be established from the image counts alone.
+
+The `day_night` label is based on brightness, whereas analytical time periods are derived from timestamps.
+
+Coverage is compared only against images collected through scraping. It does not verify whether scraping occurred continuously according to a complete schedule.
+
+Images without counting results do not necessarily mean that no vehicles are present. Missing-data causes require further investigation using Silver-layer data and logs.
+
+Additional external data sources and limitations are documented in `insights_th.txt` and `../../DataEngineer/README_external_data.md`.
+
+The Excel outputs in `outputs/cctv_aug2026/` belong to the previous dataset and are not the results of this 60,230-image analysis.
+
+## Code Validation
+
+Run the following command to execute the unit tests:
 
 ```powershell
 & "C:\Users\Victus\miniconda3\envs\dsde\python.exe" -m unittest discover -s DataSci\analysis -p "test_scraped_insights.py" -v
 ```
 
-ตัวอย่างทดสอบครอบคลุมการรวมประเภทวัตถุ การหารด้วยศูนย์ สัดส่วน aggregate ขอบเขตเวลา/ฝน การจับคู่กลุ่ม ภาพที่ขาด และการเชื่อม lookup ที่ซ้ำหรือไม่ครบ ส่วนการรันจริงตรวจยอดรวมของทุกตารางระดับภาพ และอ่าน Parquet กลับเพื่อตรวจว่าค่าไม่เปลี่ยน
+The test suite covers:
+
+- Object-type aggregation.
+- Division-by-zero handling.
+- Aggregated proportion calculations.
+- Time and rainfall boundaries.
+- Matched-group comparisons.
+- Missing images.
+- Duplicate or incomplete lookup joins.
+
+The actual execution also validates aggregate totals across all image-level tables and reads the Parquet output back to verify that the original values remain unchanged.
