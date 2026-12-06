@@ -6,7 +6,7 @@ REPO_ROOT = ROOT.parents[2]
 IMAGE_ROOT      = REPO_ROOT / "raw_data/cctv_images"          # <camera_id>/<filename>
 BRONZE_MANIFEST = REPO_ROOT / "data/bronze_data/manifest.parquet"
 SILVER_DIR      = REPO_ROOT / "data/silver_data/detections"
-GOLD_PATH       = REPO_ROOT / "data/gold/image_counts.parquet"
+GOLD_PATH       = REPO_ROOT / "data/Predict_data/image_counts.parquet"
 
 
 # --- YOLO (silver) ---

@@ -76,7 +76,7 @@ files (the flow skips cameras that already have a file), then rebuild gold.
 | `IMAGE_ROOT` | Folder with the raw CCTV images: `raw_data/cctv_images/<camera_id>/<file>.jpg` |
 | `BRONZE_MANIFEST` | Bronze table: one row per image (camera, timestamp, path, file size) |
 | `SILVER_DIR` | Silver output: one parquet per camera with YOLO counts per image |
-| `GOLD_PATH` | Gold output: all cameras combined, grouped into the columns used for analysis |
+| `GOLD_PATH` | Gold output (`data/Predict_data/image_counts.parquet`): all cameras combined, grouped into the columns used for analysis |
 
 #### YOLO (silver) - changing these requires re-running silver
 | Setting | Value | What it does | What we found |
