@@ -1,0 +1,97 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "daily_trend",
+  "position": {
+    "x": 28,
+    "y": 348,
+    "width": 388,
+    "height": 416,
+    "z": 2000,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "District Traffic"
+                    }
+                  },
+                  "Property": "Observation day"
+                }
+              },
+              "queryRef": "District Traffic.Observation day",
+              "nativeQueryRef": "Observation day",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "District Traffic"
+                    }
+                  },
+                  "Property": "District vehicles per frame"
+                }
+              },
+              "queryRef": "District Traffic.District vehicles per frame",
+              "nativeQueryRef": "District vehicles per frame",
+              "active": true
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "District Traffic"
+                  }
+                },
+                "Property": "Observation day"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Daily trend · vehicles per CCTV frame'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

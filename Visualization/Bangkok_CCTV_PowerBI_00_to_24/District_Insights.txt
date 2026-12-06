@@ -1,0 +1,7 @@
+District Insights
+Choose a start and end date in Observation date range. Select a district below it to filter the trend and highlight the district on the map.
+The map uses a DAX SVG within a table visual and requires no additional map import or online basemap.
+Coverage: 99 matched cameras of 100, 19 districts sampled, 59,621 matched frames; 609 frames excluded from district graphs because the camera could not be uniquely assigned.
+Dates: 2026-08-25 00:00:00 through 2026-08-31 00:00:00. The metric is cars + motorcycles + buses + trucks per sampled frame. Grey districts have no sampled CCTV data or fall outside the selection. Non-grey bands show increasing detections per frame.
+Boundaries: Bangkok District Boundaries and Data, ArcGIS FeatureServer layer 0, simplified geographic polygons. https://services-ap1.arcgis.com/Vj9ZE9MksIWwjR1o/ArcGIS/rest/services/Bangkok_District_Boundaries_and_Data/FeatureServer/0
+To open: extract the entire ZIP, open Bangkok_CCTV_PowerBI.pbip and use Home > Refresh if blank.
