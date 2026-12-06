@@ -88,7 +88,7 @@ def prelabel(cands: pd.DataFrame, weights: str, conf: float, iou: float, batch: 
     import cv2
     import numpy as np
 
-    model = YOLO(weights)
+    model = YOLO(weights) #yolo11x
     boxes, counts = [], []
     rows = list(cands.itertuples())
     for start in range(0, len(rows), batch):
